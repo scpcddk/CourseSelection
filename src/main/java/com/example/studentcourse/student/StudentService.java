@@ -101,6 +101,17 @@ public class StudentService {
     }
 
     @Transactional
+    public Student changeEnrollmentStatus(
+            Long studentId, String newStatus, String reason, Long operatorUserId) {
+        if (newStatus == null || newStatus.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "目标学籍状态不能为空");
+        }
+
+        int statusCode = resolveEnrollmentStatus(newStatus);
+        return changeEnrollmentStatus(studentId, statusCode, reason, operatorUserId);
+    }
+
+    @Transactional
     public Student changeEnrollmentStatus(Long studentId, int newStatus, String reason, Long operatorUserId) {
         Student student = studentMapper.selectByIdForUpdate(studentId);
         if (student == null) {

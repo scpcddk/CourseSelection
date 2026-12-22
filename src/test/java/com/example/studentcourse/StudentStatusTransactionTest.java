@@ -7,8 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
 
@@ -97,6 +100,29 @@ class StudentStatusTransactionTest {
                 .getEnrollmentStatus());
         assertEquals(3, readStatus());
         assertEquals(1, countEvents());
+    }
+
+    @Test
+    void rejectsGraduationDorSuspendedStudent(){
+        long operatorId = jdbc.queryForObject(
+                "select id from app_user where username = 'demo-admin'",
+                Long.class
+        );
+        studentService.changeEnrollmentStatus(
+                studentId,3, "申请休学", operatorId
+        );
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> studentService.changeEnrollmentStatus(
+                        studentId, 2, "申请毕业", operatorId
+                )
+        );
+
+        assertEquals(HttpStatus.CONFLICT,exception.getStatusCode());
+        assertEquals(3,readStatus());
+        assertEquals(1,countEvents());
+
     }
 
     private int readStatus() {

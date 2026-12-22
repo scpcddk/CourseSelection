@@ -1,9 +1,11 @@
 package com.example.studentcourse.student;
 
+import com.example.studentcourse.account.LoginIdentity;
 import jakarta.validation.Valid;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -36,6 +38,15 @@ public class StudentController {
             @PathVariable("studentId") Long studentId, @Valid @RequestBody UpdateStudentRequest request) {
         Student updated = studentService.updateStudent(studentId, request);
         return ResponseEntity.ok(toResponseBody(updated));
+    }
+
+    @PostMapping("/{studentId}/status-changes")
+    public ResponseEntity<Map<String,Object>> changeEnrollmentStatus(
+            @PathVariable("studentId") Long studentId,
+            @Valid @RequestBody ChangeEnrollmentStatusRequest request,
+            @AuthenticationPrincipal LoginIdentity identity) {
+        Student changed = studentService.changeEnrollmentStatus(studentId,request.getNewStatus(),request.getReason(),identity.userId());
+        return ResponseEntity.ok(toResponseBody(changed));
     }
 
     private static Map<String, Object> toResponseBody(Student student) {
