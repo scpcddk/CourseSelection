@@ -36,6 +36,7 @@ SET @check_meeting_id = (
 );
 
 SET SESSION time_zone = '+00:00';
+-- 以下三条写入预期失败，批量验证时须允许出错后继续执行到 ROLLBACK。
 START TRANSACTION;
 
 -- 预期 1062：第 3 周已经存在，联合主键拒绝重复

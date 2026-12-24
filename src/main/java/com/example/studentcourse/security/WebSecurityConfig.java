@@ -54,6 +54,7 @@ public class WebSecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/health", "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        // 只有当前角色和数据库授权同时满足条件，才允许访问管理接口。
                         .requestMatchers("/api/v1/admin/**").access((authentication, context) -> {
                             var user = authentication.get();
                             var adminAccess = adminAccessProvider.getIfAvailable();

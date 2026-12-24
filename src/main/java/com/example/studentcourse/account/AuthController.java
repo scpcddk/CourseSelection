@@ -45,6 +45,7 @@ public class AuthController {
             HttpServletResponse response) {
         LoginIdentity identity = loginService.authenticate(input.getUsername(), input.getPassword());
 
+        // 登录时更换会话 ID，并让登录前的 CSRF 令牌失效。
         if (request.getSession(false) != null) {
             request.changeSessionId();
         }
@@ -54,6 +55,7 @@ public class AuthController {
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
+        // 保存认证信息，供后续请求从同一会话恢复身份。
         contextRepository.saveContext(context, request, response);
 
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of(

@@ -39,4 +39,41 @@
         WHERE id = #{studentId}
     </update>
 
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM student
+        <include refid="studentConditions"/>
+    </select>
+
+    <select id="selectPage" resultType="com.example.studentcourse.student.Student">
+        select id, student_no, name, major_id, entry_year, enrollment_status
+        from student
+        <include refid="studentConditions"/>
+        <!-- 主键唯一，固定数据集下各页顺序确定。 -->
+        order by id asc
+        limit #{size} offset #{offset}
+    </select>
+
+    <!-- 总数和当前页复用相同条件，避免筛选后页数与列表不符。 -->
+    <sql id="studentConditions">
+        <where>
+            <if test="query.studentNo != null and query.studentNo != ''">
+                and student_no = #{query.studentNo}
+            </if>
+            <if test="query.name != null and query.name != ''">
+                and name like concat('%',#{query.name},'%')
+            </if>
+            <if test="query.majorId != null">
+                and major_id = #{query.majorId}
+            </if>
+            <if test="query.entryYear != null">
+                and entry_year = #{query.entryYear}
+            </if>
+            <if test="status != null">
+                and enrollment_status = #{status}
+            </if>
+        </where>
+    </sql>
+
 </mapper>

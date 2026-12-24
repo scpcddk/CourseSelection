@@ -44,6 +44,7 @@ CREATE TABLE teacher (
     CONSTRAINT chk_teacher_status CHECK (status IN (1, 2))
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
 
+-- 曾建班标记保留历史事实，删除最后一个草稿班也不解除课程与学期的冻结。
 CREATE TABLE course (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     course_code VARCHAR(32) NOT NULL,
@@ -182,6 +183,7 @@ CREATE TABLE student_status_event (
         CHECK (CHAR_LENGTH(TRIM(reason)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
 
+-- 节次区间包含开始节次，不含结束节次。相邻区间允许首尾相接。
 CREATE TABLE `section_meeting` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '上课时段主键ID',
   `section_id` BIGINT NOT NULL COMMENT '所属教学班ID',

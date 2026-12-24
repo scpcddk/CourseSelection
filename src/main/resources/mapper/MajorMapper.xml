@@ -9,6 +9,7 @@
         from major
         where id = #{id}
     </select>
+    <!-- 新增学生时持锁至事务结束，使招生校验与并发停招按顺序执行。 -->
     <select id="selectStatusByIdForUpdate" resultType="java.lang.Integer">
         select status
         from major

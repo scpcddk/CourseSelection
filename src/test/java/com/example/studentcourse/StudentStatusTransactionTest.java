@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** 让 Service 自行提交或回滚，再通过 JDBC 核对学生状态和流水。 */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("mysql")
 class StudentStatusTransactionTest {
@@ -71,6 +72,7 @@ class StudentStatusTransactionTest {
         var sqlError = assertInstanceOf(SQLException.class, failure.getMostSpecificCause());
         assertEquals("23000", sqlError.getSQLState());
         int errorCode = sqlError.getErrorCode();
+        // 两种错误码均表示外键引用的父记录不存在。
         assertTrue(errorCode == 1216 || errorCode == 1452, sqlError::getMessage);
         if (errorCode == 1452) {
             assertTrue(sqlError.getMessage().contains("fk_student_status_event_app_user"));

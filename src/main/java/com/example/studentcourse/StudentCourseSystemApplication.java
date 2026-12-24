@@ -14,6 +14,7 @@ public class StudentCourseSystemApplication {
         SpringApplication.run(StudentCourseSystemApplication.class, args);
     }
 
+    /** 业务时间统一从这里获取，测试可替换为固定时钟。 */
     @Bean
     public Clock applicationClock() {
         return Clock.systemUTC();

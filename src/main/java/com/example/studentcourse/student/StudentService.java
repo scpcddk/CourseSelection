@@ -1,5 +1,6 @@
 package com.example.studentcourse.student;
 
+import com.example.studentcourse.common.api.PageResult;
 import com.example.studentcourse.major.MajorMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -13,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 @Profile("mysql")
 @Service
@@ -92,6 +94,7 @@ public class StudentService {
         return getStudentById(studentId);
     }
 
+    /** STU-07 规定休学后须先复学才能毕业，毕业和退学均为终态。 */
     private boolean isAllowedTransition(int oldStatus, int newStatus) {
         return switch (oldStatus) {
             case 1 -> newStatus == 2 || newStatus == 3 || newStatus == 4;
@@ -107,18 +110,21 @@ public class StudentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "目标学籍状态不能为空");
         }
 
+        // 同类重载调用不会再次经过 Spring 代理，事务由当前入口开启。
         int statusCode = resolveEnrollmentStatus(newStatus);
         return changeEnrollmentStatus(studentId, statusCode, reason, operatorUserId);
     }
 
     @Transactional
     public Student changeEnrollmentStatus(Long studentId, int newStatus, String reason, Long operatorUserId) {
+        // 先锁定学生行，再用锁定后的状态判断能否变更并生成流水。
         Student student = studentMapper.selectByIdForUpdate(studentId);
         if (student == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
         int oldStatus = student.getEnrollmentStatus();
+        // 重提当前状态时直接返回，避免重复写入学籍流水。
         if (oldStatus == newStatus) {return student;}
 
         if (!isAllowedTransition(oldStatus, newStatus)) {
@@ -132,5 +138,27 @@ public class StudentService {
 
         student.setEnrollmentStatus(newStatus);
         return student;
+    }
+
+    public PageResult<Student> queryStudents(StudentQueryRequest query) {
+        int page = query.getPage();
+        int size = query.getSize();
+
+        // 页码从 1 开始，乘法前转为 long 以免大页码溢出。
+        long offset = (long) (page - 1) * size;
+
+        // 查询时省略状态表示全部，不能沿用新增学生时默认在读的规则。
+        Integer status = query.getEnrollmentStatus() == null
+                ? null
+                : resolveEnrollmentStatus(query.getEnrollmentStatus());
+
+        long total = studentMapper.countByCondition(query,status);
+
+        List<Student> items = studentMapper.selectPage(query,status,offset,size);
+
+        long totalPages = Math.ceilDiv(total,size);
+
+        return new PageResult<>(items,page,size,total,totalPages);
+
     }
 }

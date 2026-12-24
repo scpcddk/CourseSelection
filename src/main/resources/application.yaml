@@ -3,6 +3,7 @@ spring:
     name: student-course-system
   sql:
     init:
+      # 数据库由 database 目录下的脚本初始化，启动时不重复执行。
       mode: never
 
 server:
@@ -33,6 +34,7 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     hikari:
+      # DATETIME 不保存时区，连接统一使用 UTC 写入时间。
       connection-init-sql: "SET time_zone = '+00:00'"
 
 mybatis-plus:

@@ -45,10 +45,12 @@ public class StudentController {
             @PathVariable("studentId") Long studentId,
             @Valid @RequestBody ChangeEnrollmentStatusRequest request,
             @AuthenticationPrincipal LoginIdentity identity) {
+        // 审计操作人取自已认证的会话，不能由请求体指定。
         Student changed = studentService.changeEnrollmentStatus(studentId,request.getNewStatus(),request.getReason(),identity.userId());
         return ResponseEntity.ok(toResponseBody(changed));
     }
 
+    /** 统一学生响应字段，将数据库中的学籍码转换为接口约定的名称。 */
     private static Map<String, Object> toResponseBody(Student student) {
         return Map.of(
                 "id", student.getId(),

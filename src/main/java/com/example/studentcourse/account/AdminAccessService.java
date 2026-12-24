@@ -16,6 +16,7 @@ public class AdminAccessService {
             return false;
         }
 
+        // 会话可能早于停用或撤权操作，管理请求需要重新核对当前授权。
         Long userId = loginIdentity.userId();
         Integer status = appUserMapper.selectAccountStatusById(userId);
         if(!Integer.valueOf(1).equals(status)) {

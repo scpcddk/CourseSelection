@@ -5,6 +5,7 @@ START TRANSACTION;
 -- 基础档案
 INSERT INTO major (major_code, major_name)
 VALUES ('DEMO-CS', '计算机科学与技术');
+-- 后续关联使用本次插入的主键，避免依赖自增值从 1 开始。
 SET @major_id = LAST_INSERT_ID();
 
 INSERT INTO student (student_no, name, major_id, entry_year)

@@ -57,6 +57,7 @@ class AuthIntegrationTest {
         return getCsrfSession(null);
     }
 
+    /** 登录后需携带原会话重新获取 CSRF 令牌。 */
     private CsrfSession getCsrfSession(MockHttpSession existingSession) throws Exception {
         var request = get("/api/v1/auth/csrf");
         if (existingSession != null) {
@@ -167,6 +168,7 @@ class AuthIntegrationTest {
                 """, userId, operatorId);
     }
 
+    /** 撤权测试会主动提交事务，结束后需单独清理这两个临时账号及其关联数据。 */
     private void cleanupTestAdmins(
             Long userId, String username,
             Long operatorId, String operatorName) {
@@ -323,6 +325,7 @@ class AuthIntegrationTest {
 
             TestTransaction.start();
 
+            // 撤权必须先提交，再用原会话访问，避免同一事务读到自身未提交的修改。
             revokeAdminRole(userId, operatorId);
 
             TestTransaction.flagForCommit();
@@ -350,6 +353,7 @@ class AuthIntegrationTest {
                             .content(body))
                     .andExpect(status().isForbidden());
 
+            // 先查库再回滚，否则回滚可能掩盖越权写入。
             assertEquals(oldStatus, readStudentStatus(studentId));
             assertEquals(oldCount, countStudentEvents(studentId));
 

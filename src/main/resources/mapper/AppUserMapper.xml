@@ -19,6 +19,7 @@
         WHERE id = #{userId}
     </select>
 
+    <!-- 当前权限只查有效授权表，历史流水可能包含已撤销的角色。 -->
     <select id="selectRolesByUserId"
             resultType="java.lang.String">
         SELECT role_code

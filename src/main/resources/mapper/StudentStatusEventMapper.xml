@@ -5,6 +5,7 @@
 
 <mapper namespace="com.example.studentcourse.student.StudentStatusEventMapper">
 
+    <!-- 流水与学生状态更新共用 Service 事务，写入失败时一起回滚。 -->
     <insert id="insert" parameterType="com.example.studentcourse.student.StudentStatusEvent">
         INSERT INTO student_status_event (
             student_id, old_status, new_status, reason, operator_user_id, changed_at

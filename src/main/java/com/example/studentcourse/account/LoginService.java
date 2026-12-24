@@ -34,6 +34,7 @@ public class LoginService{
         Set<String> roles = appUserMapper.selectRolesByUserId(userId);
 
         String activeRole;
+        // 教师兼任管理员时默认进入教师角色，避免登录后直接使用管理权限。
         if(roles.size() == 1) {
             activeRole = roles.iterator().next();
         } else if (roles.equals(Set.of("TEACHER", "ADMIN"))) {
