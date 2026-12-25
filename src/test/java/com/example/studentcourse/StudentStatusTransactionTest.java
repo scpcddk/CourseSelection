@@ -1,5 +1,6 @@
 package com.example.studentcourse;
 
+import com.example.studentcourse.student.Student;
 import com.example.studentcourse.student.StudentService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
+import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -104,6 +106,7 @@ class StudentStatusTransactionTest {
         assertEquals(1, countEvents());
     }
 
+    /** STU-07：休学状态必须先复学才能毕业，直接毕业返回 409 且不改状态、不写流水。 */
     @Test
     void rejectsGraduationDorSuspendedStudent(){
         long operatorId = jdbc.queryForObject(
@@ -125,6 +128,42 @@ class StudentStatusTransactionTest {
         assertEquals(3,readStatus());
         assertEquals(1,countEvents());
 
+    }
+
+    /** 双线程同时提交休学：行锁串行化后后进线程读到已提交的新状态，最终只写入一条流水。 */
+    @Test
+    void concurrentSuspensionCommitsSingleEvent() throws Exception{
+        long operatorId = jdbc.queryForObject(
+                "select id from app_user where username = 'demo-admin'", Long.class
+        );
+
+        // ready 拦住主线程，等两个工作线程都就位；start 拦住工作线程，由主线程统一放行。
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+
+        Callable<Student> task = () -> {
+            ready.countDown();
+            assertTrue(start.await(5, TimeUnit.SECONDS));
+
+            return studentService.changeEnrollmentStatus(studentId, 3, "并发休学测试", operatorId);
+        };
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Future<Student> f1 = pool.submit(task);
+            Future<Student> f2 = pool.submit(task);
+
+            assertTrue(ready.await(5,TimeUnit.SECONDS));
+            start.countDown();
+
+            Student r1 = f1.get(10,TimeUnit.SECONDS);
+            Student r2 = f2.get(10,TimeUnit.SECONDS);
+
+            assertEquals(3, r1.getEnrollmentStatus());
+            assertEquals(3, r2.getEnrollmentStatus());
+         }
+
+        assertEquals(3, readStatus());
+        assertEquals(1, countEvents());
     }
 
     private int readStatus() {
