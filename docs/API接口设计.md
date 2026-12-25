@@ -351,7 +351,13 @@ CHG-096 将本文件的候选接口按 §16.1 分版实施。接口章节和验�
 - 不返回明文密码、密码散列或其他内部安全字段。
 - `GET /api/v1/me` 返回当前登录身份、已授予角色、`activeRole` 和有权限公开的本人概况；角色来自服务端会话，不接受客户端伪造。
 
-### 3.2 管理员创建学生和修改学籍
+### 3.2 管理员维护与查询学生
+
+**学生响应字段**　新增、按 ID 查询、改名、学籍变更和分页列表中的每个学生共用以下六个字段。学号用字符串保留 8 位数字，学籍状态对外返回 `NORMAL`、`GRADUATED`、`SUSPENDED` 或 `WITHDRAWN`。数据库新增字段时，需单独评估是否对外公开。
+
+**`GET /api/v1/admin/students`**　可按 `studentNo`、`name`、`majorId`、`entryYear`、`enrollmentStatus` 组合筛选。学号精确匹配，姓名模糊匹配。省略学籍状态时查询全部状态。按学生 ID 升序排列，分页参数遵循 TD-07。
+
+当前控制器直接返回分页对象 `{items, page, size, total, totalPages}`，其中 `total` 为筛选后的记录总数。单条响应直接返回学生对象。第 1.1 节的统一响应外层仍为候选方案。
 
 **`POST /api/v1/admin/students`**
 
@@ -359,7 +365,7 @@ CHG-096 将本文件的候选接口按 §16.1 分版实施。接口章节和验�
 
 ```json
 {
-  "studentNo": "2026010001",
+  "studentNo": "20260001",
   "name": "张三",
   "majorId": 12,
   "entryYear": 2026,
@@ -367,17 +373,16 @@ CHG-096 将本文件的候选接口按 §16.1 分版实施。接口章节和验�
 }
 ```
 
-响应示例 `data`：
+新增成功时返回 HTTP 201，响应体示例如下。
 
 ```json
 {
   "id": 10001,
-  "studentNo": "2026010001",
+  "studentNo": "20260001",
   "name": "张三",
   "majorId": 12,
   "entryYear": 2026,
-  "enrollmentStatus": "NORMAL",
-  "createdAt": "2026-11-20T08:10:00Z"
+  "enrollmentStatus": "NORMAL"
 }
 ```
 
