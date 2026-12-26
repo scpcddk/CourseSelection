@@ -1,0 +1,28 @@
+package com.example.studentcourse.common.error;
+
+import org.springframework.http.HttpStatus;
+
+public enum ErrorCode {
+    INVALID_ARGUMENT(HttpStatus.BAD_REQUEST, "请求参数不合法"),
+    AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "请先登录"),
+    ACCESS_DENIED(HttpStatus.FORBIDDEN, "无权执行该操作"),
+    RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "请求的资源不存在"),
+    CONFLICT(HttpStatus.CONFLICT, "当前状态或业务规则冲突"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "服务器内部错误");
+
+    private final HttpStatus httpStatus;
+    private final String defaultMessage;
+
+    ErrorCode(HttpStatus httpStatus, String defaultMessage) {
+        this.httpStatus = httpStatus;
+        this.defaultMessage = defaultMessage;
+    }
+
+    public HttpStatus getHttpStatus() {
+        return httpStatus;
+    }
+
+    public String getDefaultMessage() {
+        return defaultMessage;
+    }
+}
