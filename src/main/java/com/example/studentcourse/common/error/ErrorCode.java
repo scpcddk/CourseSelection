@@ -8,6 +8,7 @@ public enum ErrorCode {
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "无权执行该操作"),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "请求的资源不存在"),
     CONFLICT(HttpStatus.CONFLICT, "当前状态或业务规则冲突"),
+    ROLE_NOT_GRANTED(HttpStatus.FORBIDDEN, "未授予该角色或角色已被撤销"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "服务器内部错误");
 
     private final HttpStatus httpStatus;

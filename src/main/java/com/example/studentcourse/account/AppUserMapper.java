@@ -10,6 +10,8 @@ public interface AppUserMapper {
 
     AppUser selectByUsername(@Param("username") String username);
 
+    AppUser selectProfileById(@Param("userId") Long userId);
+
     Integer selectAccountStatusById(@Param("userId") Long userId);
 
     Set<String> selectRolesByUserId(@Param("userId") Long userId);

@@ -13,6 +13,14 @@
         WHERE username = #{username}
     </select>
 
+    <!-- 个人概况查询不查 password_hash，从 SQL 层避免敏感字段进入业务对象。 -->
+    <select id="selectProfileById"
+            resultType="com.example.studentcourse.account.AppUser">
+        SELECT id, username, student_id, teacher_id, account_status
+        FROM app_user
+        WHERE id = #{userId}
+    </select>
+
     <select id="selectAccountStatusById" resultType="java.lang.Integer">
         SELECT account_status
         FROM app_user
