@@ -35,4 +35,45 @@
         WHERE user_id = #{userId}
     </select>
 
+    <select id="selectByIdForUpdate" resultType="com.example.studentcourse.account.AppUser">
+        select id,username,student_id,teacher_id,account_status
+        from app_user
+        where id = #{userId}
+        for update
+    </select>
+    <select id="existsStudentById" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM student WHERE id = #{studentId})
+    </select>
+
+    <select id="existsTeacherById" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM teacher WHERE id = #{teacherId})
+    </select>
+
+    <insert id="insertUser" parameterType="com.example.studentcourse.account.AppUser"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO app_user (username, password_hash, student_id, teacher_id, account_status)
+        VALUES (#{username}, #{passwordHash}, #{studentId}, #{teacherId}, #{accountStatus})
+    </insert>
+
+    <update id="updateAccountStatus">
+        UPDATE app_user
+        SET account_status = #{status}
+        WHERE id = #{userId}
+    </update>
+
+    <insert id="insertUserRole">
+        INSERT INTO app_user_role (user_id, role_code, created_at)
+        VALUES (#{userId}, #{roleCode}, #{createdAt})
+    </insert>
+
+    <delete id="deleteUserRole">
+        DELETE FROM app_user_role
+        WHERE user_id = #{userId}
+          AND role_code = #{roleCode}
+    </delete>
+
+    <insert id="insertRoleLog" parameterType="com.example.studentcourse.account.AppUserRoleLog" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into app_user_role_log (user_id,role_code,action,operator_id,operated_at,reason)
+        values (#{userId},#{roleCode},#{action},#{operatorId},#{operatedAt},#{reason})
+    </insert>
 </mapper>
