@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.studentcourse.teacher.TeacherMapper">
+
+    <insert id="insert" parameterType="com.example.studentcourse.teacher.Teacher"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO teacher (teacher_no, name, status)
+        VALUES (#{teacherNo}, #{name}, #{status})
+    </insert>
+
+    <select id="selectById" resultType="com.example.studentcourse.teacher.Teacher">
+        SELECT id, teacher_no, name, status
+        FROM teacher
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.example.studentcourse.teacher.Teacher">
+        SELECT id, teacher_no, name, status
+        FROM teacher
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <update id="updateName">
+        UPDATE teacher
+        SET name = #{name}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE teacher
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <!-- CHG-098 V0.1 过渡口径：存在任意关联教学班即视为未结束，命中第一条立即返回 1。 -->
+    <select id="existsAssignedSection" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1
+            FROM course_section
+            WHERE teacher_id = #{teacherId}
+        )
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM teacher
+        <include refid="teacherConditions"/>
+    </select>
+
+    <select id="selectPage" resultType="com.example.studentcourse.teacher.Teacher">
+        SELECT id, teacher_no, name, status
+        FROM teacher
+        <include refid="teacherConditions"/>
+        ORDER BY id ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <sql id="teacherConditions">
+        <where>
+            <if test="query.teacherNo != null and query.teacherNo != ''">
+                AND teacher_no = #{query.teacherNo}
+            </if>
+            <if test="query.name != null and query.name != ''">
+                AND name LIKE CONCAT('%', #{query.name}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </sql>
+
+</mapper>

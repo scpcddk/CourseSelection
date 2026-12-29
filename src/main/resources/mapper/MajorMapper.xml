@@ -5,16 +5,70 @@
 <mapper namespace="com.example.studentcourse.major.MajorMapper">
 
     <select id="selectStatusById" resultType="java.lang.Integer">
-        select status
-        from major
-        where id = #{id}
+        SELECT status
+        FROM major
+        WHERE id = #{id}
     </select>
+
     <!-- 新增学生时持锁至事务结束，使招生校验与并发停招按顺序执行。 -->
     <select id="selectStatusByIdForUpdate" resultType="java.lang.Integer">
-        select status
-        from major
-        where id = #{id}
-        for update
+        SELECT status
+        FROM major
+        WHERE id = #{id}
+        FOR UPDATE
     </select>
+
+    <insert id="insert" parameterType="com.example.studentcourse.major.Major"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO major (major_code, major_name, status)
+        VALUES (#{majorCode}, #{majorName}, #{status})
+    </insert>
+
+    <select id="selectById" resultType="com.example.studentcourse.major.Major">
+        SELECT id, major_code, major_name, status
+        FROM major
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.example.studentcourse.major.Major">
+        SELECT id, major_code, major_name, status
+        FROM major
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <update id="updateStatus">
+        UPDATE major
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM major
+        <include refid="majorConditions"/>
+    </select>
+
+    <select id="selectPage" resultType="com.example.studentcourse.major.Major">
+        SELECT id, major_code, major_name, status
+        FROM major
+        <include refid="majorConditions"/>
+        ORDER BY id ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <sql id="majorConditions">
+        <where>
+            <if test="query.majorCode != null and query.majorCode != ''">
+                AND major_code = #{query.majorCode}
+            </if>
+            <if test="query.majorName != null and query.majorName != ''">
+                AND major_name LIKE CONCAT('%', #{query.majorName}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </sql>
 
 </mapper>
