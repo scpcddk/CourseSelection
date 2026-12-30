@@ -10,7 +10,7 @@ CREATE TABLE major (
     CONSTRAINT chk_major_code_not_blank CHECK (CHAR_LENGTH(TRIM(major_code)) > 0),
     CONSTRAINT chk_major_name_not_blank CHECK (CHAR_LENGTH(TRIM(major_name)) > 0),
     CONSTRAINT chk_major_status CHECK (status IN (1, 2, 3))
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE student (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -31,7 +31,7 @@ CREATE TABLE student (
         CHECK (LEFT(student_no, 4) = CAST(entry_year AS CHAR)),
     CONSTRAINT chk_student_name_not_blank
         CHECK (CHAR_LENGTH(TRIM(name)) > 0)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE teacher (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -42,7 +42,7 @@ CREATE TABLE teacher (
     CONSTRAINT chk_teacher_no_not_blank CHECK (CHAR_LENGTH(TRIM(teacher_no)) > 0),
     CONSTRAINT chk_teacher_name_not_blank CHECK (CHAR_LENGTH(TRIM(name)) > 0),
     CONSTRAINT chk_teacher_status CHECK (status IN (1, 2))
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 曾建班标记保留历史事实，删除最后一个草稿班也不解除课程与学期的冻结。
 CREATE TABLE course (
@@ -59,7 +59,7 @@ CREATE TABLE course (
     CONSTRAINT chk_course_credits CHECK (credits > 0 AND MOD(credits, 0.5) = 0),
     CONSTRAINT chk_course_status CHECK (status IN (1, 2)),
     CONSTRAINT chk_course_used_for_section CHECK (used_for_section IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE semester (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -78,7 +78,7 @@ CREATE TABLE semester (
         CHECK (WEEKDAY(week1_start_date) = 6),
     CONSTRAINT chk_semester_section_created_once
         CHECK (section_created_once IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE course_section (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -106,7 +106,7 @@ CREATE TABLE course_section (
         CHECK (schedule_release_status IN (0, 1)),
     CONSTRAINT chk_course_section_first_class_date
         CHECK (schedule_release_status = 0 OR first_class_date IS NOT NULL)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 1. 系统登录账号表
 CREATE TABLE `app_user` (
@@ -181,7 +181,7 @@ CREATE TABLE student_status_event (
         CHECK (old_status <> new_status),
     CONSTRAINT chk_student_status_event_reason_not_blank
         CHECK (CHAR_LENGTH(TRIM(reason)) > 0)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 节次区间包含开始节次，不含结束节次。相邻区间允许首尾相接。
 CREATE TABLE `section_meeting` (

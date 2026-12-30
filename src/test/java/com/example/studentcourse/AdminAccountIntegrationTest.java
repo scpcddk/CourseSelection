@@ -261,11 +261,14 @@ class AdminAccountIntegrationTest {
         MockHttpSession operatorSession = login(operator.username(), operator.password(), "ADMIN");
         CsrfSession operatorCsrf = getCsrfSession(operatorSession);
 
-        MockHttpSession targetSession = login(target.username(), target.password(), "ADMIN");
-        CsrfSession targetCsrf = getCsrfSession(targetSession);
+        MockHttpSession targetSessionForAdminRoute = login(target.username(), target.password(), "ADMIN");
+        MockHttpSession targetSessionForAuthRoutes = login(target.username(), target.password(), "ADMIN");
+        CsrfSession targetCsrf = getCsrfSession(targetSessionForAuthRoutes);
 
         // 停用前目标会话正常访问 /me 和管理接口
         mockMvc.perform(get("/api/v1/me").session(targetCsrf.session()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/admin/students").session(targetSessionForAdminRoute))
                 .andExpect(status().isOk());
 
         // 管理员停用目标账号
@@ -277,8 +280,8 @@ class AdminAccountIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accountStatus").value("DISABLED"));
 
-        // 停用后目标原会话调 /me 与 /switch-role 均立即返回 401
-        mockMvc.perform(get("/api/v1/me").session(targetCsrf.session()))
+        // 经 ActiveAccountFilter 拦截：停用后无论访问 /admin/**、/switch-role 还是 /me 均统一返 401
+        mockMvc.perform(get("/api/v1/admin/students").session(targetSessionForAdminRoute))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
 
@@ -287,6 +290,10 @@ class AdminAccountIntegrationTest {
                         .header(targetCsrf.headerName(), targetCsrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("activeRole", "ADMIN"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+
+        mockMvc.perform(get("/api/v1/me").session(targetCsrf.session()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }

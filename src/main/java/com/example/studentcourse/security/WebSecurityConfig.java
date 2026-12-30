@@ -1,6 +1,7 @@
 package com.example.studentcourse.security;
 
 import com.example.studentcourse.account.AdminAccessService;
+import com.example.studentcourse.account.AppUserMapper;
 import com.example.studentcourse.account.LoginIdentity;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.ObjectProvider;
@@ -13,6 +14,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
@@ -38,6 +40,7 @@ public class WebSecurityConfig {
             HttpSecurity http,
             SecurityContextRepository contextRepository,
             CsrfTokenRepository csrfRepository,
+            ObjectProvider<AppUserMapper> appUserMapperProvider,
             ObjectProvider<AdminAccessService> adminAccessProvider,
             ApiSecurityErrorHandler securityErrorHandler) throws Exception {
         return http
@@ -47,6 +50,8 @@ public class WebSecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .securityContext(context -> context.securityContextRepository(contextRepository))
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository))
+                // 放在 AuthorizationFilter 之前，确保停用账号访问任何受保护路由都统一返 401。
+                .addFilterBefore(new ActiveAccountFilter(appUserMapperProvider), AuthorizationFilter.class)
                 // 过滤器层 401/403 不经过 @RestControllerAdvice，须单独绑定统一 JSON 错误处理器。
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(securityErrorHandler)

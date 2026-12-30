@@ -9,6 +9,7 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "请求的资源不存在"),
     CONFLICT(HttpStatus.CONFLICT, "当前状态或业务规则冲突"),
     ROLE_NOT_GRANTED(HttpStatus.FORBIDDEN, "未授予该角色或角色已被撤销"),
+    ACTIVE_ROLE_REQUIRED(HttpStatus.CONFLICT, "当前账号没有可用的活跃角色"),
     SELF_APPROVAL_FORBIDDEN(HttpStatus.FORBIDDEN, "不能对自己执行该管理操作"),
     ROLE_ASSIGNMENT_CONFLICT(HttpStatus.CONFLICT, "角色组合或档案绑定冲突"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "服务器内部错误");

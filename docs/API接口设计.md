@@ -403,19 +403,17 @@ CHG-096 将本文件的候选接口按 §16.1 分版实施。接口章节和验�
 
 状态变化后的选退课资格、活动报名复核、有效名额及年级排名分别按已确认规则处理。涉及选课的协作见 [C02 学籍与选课资格](02-跨模块数据契约.md#c02-学籍与选课资格)。
 
-### 3.3 教师、专业与账号
+### 3.3 教师、专业与账号（V0.1 已落地实现）
 
-- `POST /admin/majors` 创建专业。请求包含 `majorCode` 和 `majorName`。编号唯一，名称允许重复。重新开设同名专业走创建流程。
-- `GET /admin/majors`：分页/查询专业；学生在课程浏览端可见合法专业名称，不暴露后台备注。
-- 管理员通过状态变更管理专业。允许恢复暂停招生的专业，拒绝恢复已撤销的专业，保留已有学生对原专业的引用。状态变更的接口路径与字段待评审。
-- `POST /admin/teachers`：`teacherNo, name`；教师工号唯一。
-- `PATCH /admin/teachers/{teacherId}`：按可修改字段更新，不能借此绕开实际授课归属校验。
-- 教师停用受 ACC-05 约束。对需发布普通成绩的教学班，授课结束且普通成绩正式发布后才算结束。教师仍负责未结束教学班时，管理员先完成授课移交。停用接口路径、V0.1 过渡判定和返回细节待评审。
-- `POST /admin/accounts`：绑定学生/教师身份并授予角色（`STUDENT`，或 `TEACHER`/`ADMIN`），管理员创建账号。
-- `POST /admin/accounts/{accountId}/roles`：授予或撤销角色；`STUDENT` 与 `TEACHER`/`ADMIN` 互斥，冲突返回 `ROLE_ASSIGNMENT_CONFLICT`；变更写审计。
-- `PATCH /admin/accounts/{accountId}/status`：控制可登录与否；若锁定账号，学生不能绕过权限访问业务接口。
-
-这些接口的具体字段长度、密码初始化/重置机制与管理员身份数据结构属于**安全和数据库设计阶段**。不要把“示例账号创建”当成允许提交明文密码入库。
+- `POST /api/v1/admin/majors`：创建专业（`majorCode` 唯一、`majorName` 允许重复，默认 `RECRUITING`，成功返回 `201`）。
+- `GET /api/v1/admin/majors` 与 `GET /api/v1/admin/majors/{majorId}`：专业条件分页与详情查询。
+- `PATCH /api/v1/admin/majors/{majorId}/status`：变更专业状态（`RECRUITING` / `SUSPENDED` / `REVOKED`）；暂停可恢复，已撤销为终态不可逆（`409 CONFLICT`），已有学生保留原关联。
+- `POST /api/v1/admin/teachers`、`GET /api/v1/admin/teachers`、`GET /api/v1/admin/teachers/{teacherId}`、`PATCH /api/v1/admin/teachers/{teacherId}`：教师创建（工号唯一）、条件分页、详情与局部改名。
+- `PATCH /api/v1/admin/teachers/{teacherId}/status`：启停教师（`ENABLED` / `DISABLED`）。受 ACC-05 / CHG-098 约束，V0.1 采用严格过渡口径：只要教师仍被任一 `course_section.teacher_id` 引用即拒绝停用（`409 CONFLICT`），移交后方可停用。
+- `POST /api/v1/admin/accounts`：管理员创建账号（密码 PBKDF2 散列入库，不暴露密码哈希；支持纯管理员或绑定学生/教师档案，角色互斥返回 `409 ROLE_ASSIGNMENT_CONFLICT`）。`GET /api/v1/admin/accounts` 分页查询、登录更新 `last_login_at` 与角色切换独立审计表按 V0.1 轻量化约定延后。
+- `POST /api/v1/admin/accounts/{accountId}/roles`：授予或撤销角色（`GRANT` / `REVOKE` + 必填 `reason`）；行锁 + 同事务写 `app_user_role` 与 `app_user_role_log`；禁止修改自身角色（`403 SELF_APPROVAL_FORBIDDEN`）；互斥或档案不匹配返回 `409 ROLE_ASSIGNMENT_CONFLICT`。
+- `PATCH /api/v1/admin/accounts/{accountId}/status`：启停账号（`ENABLED` / `DISABLED`）；禁止停用自身（`403 SELF_APPROVAL_FORBIDDEN`）；账号停用后经 `ActiveAccountFilter` 拦截，原会话访问所有受保护接口统一返回 `401 AUTHENTICATION_REQUIRED`。
+- **当前响应格式说明**：`/api/v1/auth/login` 与 `/api/v1/auth/switch-role` 返回 `{"data": {...}}`；其余 V0.1 业务接口直接返回扁平响应对象或 `PageResult`；所有失败响应（含 Security 401/403）统一返回 `{code, message, errors, timestamp}`。`GET /api/v1/me` 在当前会话 `activeRole` 已被撤销但仍有其他角色时返回 `activeRole: null`，角色全空时返回 `409 ACTIVE_ROLE_REQUIRED`。
 
 ---
 

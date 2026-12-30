@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -135,6 +136,45 @@ class RoleSwitchAndSessionIntegrationTest {
         mockMvc.perform(get("/api/v1/admin/students").session(csrf.session()))
                 .andExpect(status().isOk());
 
+    }
+
+    /** 当前活跃角色 ADMIN 被撤销后，/me 返回剩余角色与 activeRole=null，并允许切回 TEACHER。 */
+    @Test
+    void meReturnsNullActiveRoleAfterCurrentRoleRevokedAndAllowsSwitchingBack() throws Exception {
+        TempAccount account = createTempUser(List.of("TEACHER", "ADMIN"), true);
+        MockHttpSession session = login(account.username(), account.password(), "TEACHER");
+        CsrfSession csrf = getCsrfSession(session);
+
+        // 先切到 ADMIN
+        mockMvc.perform(post("/api/v1/auth/switch-role")
+                        .session(csrf.session())
+                        .header(csrf.headerName(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("activeRole", "ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activeRole").value("ADMIN"));
+
+        // 模拟管理员撤销其 ADMIN 角色，仅保留 TEACHER
+        jdbc.update("DELETE FROM app_user_role WHERE user_id = ? AND role_code = 'ADMIN'", account.userId());
+
+        // /me 不再撒谎返回已被撤销的 ADMIN，而是返回剩余角色与 activeRole=null
+        mockMvc.perform(get("/api/v1/me").session(csrf.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles", containsInAnyOrder("TEACHER")))
+                .andExpect(jsonPath("$.activeRole").value(nullValue()));
+
+        // 允许切回仍有效的 TEACHER，切完后 /me 恢复 activeRole="TEACHER"
+        mockMvc.perform(post("/api/v1/auth/switch-role")
+                        .session(csrf.session())
+                        .header(csrf.headerName(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("activeRole", "TEACHER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activeRole").value("TEACHER"));
+
+        mockMvc.perform(get("/api/v1/me").session(csrf.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activeRole").value("TEACHER"));
     }
 
     @Test

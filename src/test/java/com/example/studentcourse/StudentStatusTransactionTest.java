@@ -1,5 +1,7 @@
 package com.example.studentcourse;
 
+import com.example.studentcourse.common.error.BusinessException;
+import com.example.studentcourse.common.error.ErrorCode;
 import com.example.studentcourse.student.Student;
 import com.example.studentcourse.student.StudentService;
 import org.junit.jupiter.api.AfterEach;
@@ -8,11 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
 import java.util.concurrent.*;
@@ -117,14 +116,14 @@ class StudentStatusTransactionTest {
                 studentId,3, "申请休学", operatorId
         );
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> studentService.changeEnrollmentStatus(
                         studentId, 2, "申请毕业", operatorId
                 )
         );
 
-        assertEquals(HttpStatus.CONFLICT,exception.getStatusCode());
+        assertEquals(ErrorCode.CONFLICT, exception.getErrorCode());
         assertEquals(3,readStatus());
         assertEquals(1,countEvents());
 
