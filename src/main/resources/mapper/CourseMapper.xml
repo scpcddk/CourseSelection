@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.studentcourse.course.CourseMapper">
+
+    <insert id="insert" parameterType="com.example.studentcourse.course.Course"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO course (
+            course_code, course_name, credits, status, used_for_section,
+            all_majors_allowed, all_entry_years_allowed
+        )
+        VALUES (
+            #{courseCode}, #{courseName}, #{credits}, #{status}, #{usedForSection},
+            #{allMajorsAllowed}, #{allEntryYearsAllowed}
+        )
+    </insert>
+
+    <select id="selectById" resultType="com.example.studentcourse.course.Course">
+        SELECT id, course_code, course_name, credits, status, used_for_section,
+               all_majors_allowed, all_entry_years_allowed
+        FROM course
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.example.studentcourse.course.Course">
+        SELECT id, course_code, course_name, credits, status, used_for_section,
+               all_majors_allowed, all_entry_years_allowed
+        FROM course
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <update id="updateCourse">
+        UPDATE course
+        SET course_name = #{courseName},
+            credits = #{credits},
+            all_majors_allowed = #{allMajorsAllowed},
+            all_entry_years_allowed = #{allEntryYearsAllowed}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE course
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <update id="markUsedForSection">
+        UPDATE course
+        SET used_for_section = 1
+        WHERE id = #{id}
+    </update>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM course
+        <include refid="courseConditions"/>
+    </select>
+
+    <select id="selectPage" resultType="com.example.studentcourse.course.Course">
+        SELECT id, course_code, course_name, credits, status, used_for_section,
+               all_majors_allowed, all_entry_years_allowed
+        FROM course
+        <include refid="courseConditions"/>
+        ORDER BY id ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <sql id="courseConditions">
+        <where>
+            <if test="query.courseCode != null and query.courseCode != ''">
+                AND course_code = #{query.courseCode}
+            </if>
+            <if test="query.courseName != null and query.courseName != ''">
+                AND course_name LIKE CONCAT('%', #{query.courseName}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectAllowedMajorIds" resultType="java.lang.Long">
+        SELECT major_id
+        FROM course_allowed_major
+        WHERE course_id = #{courseId}
+        ORDER BY major_id ASC
+    </select>
+
+    <select id="selectAllowedEntryYears" resultType="java.lang.Integer">
+        SELECT entry_year
+        FROM course_allowed_entry_year
+        WHERE course_id = #{courseId}
+        ORDER BY entry_year ASC
+    </select>
+
+    <delete id="deleteAllowedMajors">
+        DELETE FROM course_allowed_major
+        WHERE course_id = #{courseId}
+    </delete>
+
+    <delete id="deleteAllowedEntryYears">
+        DELETE FROM course_allowed_entry_year
+        WHERE course_id = #{courseId}
+    </delete>
+
+    <!-- 批量写入课程允许专业白名单，避免循环发多条 INSERT。 -->
+    <insert id="insertAllowedMajors">
+        INSERT INTO course_allowed_major (course_id, major_id)
+        VALUES
+        <foreach collection="majorIds" item="majorId" separator=",">
+            (#{courseId}, #{majorId})
+        </foreach>
+    </insert>
+
+    <insert id="insertAllowedEntryYears">
+        INSERT INTO course_allowed_entry_year (course_id, entry_year)
+        VALUES
+        <foreach collection="entryYears" item="entryYear" separator=",">
+            (#{courseId}, #{entryYear})
+        </foreach>
+    </insert>
+
+    <!-- 一次查询校验所有指定专业 ID 是否全部存在。 -->
+    <select id="countExistingMajors" resultType="long">
+        SELECT COUNT(*)
+        FROM major
+        WHERE id IN
+        <foreach collection="majorIds" item="majorId" open="(" separator="," close=")">
+            #{majorId}
+        </foreach>
+    </select>
+
+</mapper>

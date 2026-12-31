@@ -52,13 +52,37 @@ CREATE TABLE course (
     credits DECIMAL(3,1) NOT NULL,
     status TINYINT NOT NULL DEFAULT 1 COMMENT '1=启用，2=停用',
     used_for_section TINYINT NOT NULL DEFAULT 0 COMMENT '0=从未建班，1=曾经建班',
+    all_majors_allowed TINYINT NOT NULL DEFAULT 1 COMMENT '1=不限专业，0=仅允许列表中的专业',
+    all_entry_years_allowed TINYINT NOT NULL DEFAULT 1 COMMENT '1=不限入学年级，0=仅允许列表中的年级',
 
     CONSTRAINT uk_course_code UNIQUE (course_code),
     CONSTRAINT chk_course_code_not_blank CHECK (CHAR_LENGTH(TRIM(course_code)) > 0),
     CONSTRAINT chk_course_name_not_blank CHECK (CHAR_LENGTH(TRIM(course_name)) > 0),
     CONSTRAINT chk_course_credits CHECK (credits > 0 AND MOD(credits, 0.5) = 0),
     CONSTRAINT chk_course_status CHECK (status IN (1, 2)),
-    CONSTRAINT chk_course_used_for_section CHECK (used_for_section IN (0, 1))
+    CONSTRAINT chk_course_used_for_section CHECK (used_for_section IN (0, 1)),
+    CONSTRAINT chk_course_all_majors_allowed CHECK (all_majors_allowed IN (0, 1)),
+    CONSTRAINT chk_course_all_entry_years_allowed CHECK (all_entry_years_allowed IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE course_allowed_major (
+    course_id BIGINT NOT NULL,
+    major_id BIGINT NOT NULL,
+    PRIMARY KEY (course_id, major_id),
+    CONSTRAINT fk_course_allowed_major_course
+        FOREIGN KEY (course_id) REFERENCES course (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_course_allowed_major_major
+        FOREIGN KEY (major_id) REFERENCES major (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE course_allowed_entry_year (
+    course_id BIGINT NOT NULL,
+    entry_year SMALLINT NOT NULL,
+    PRIMARY KEY (course_id, entry_year),
+    CONSTRAINT fk_course_allowed_entry_year_course
+        FOREIGN KEY (course_id) REFERENCES course (id) ON DELETE RESTRICT,
+    CONSTRAINT chk_course_allowed_entry_year_range
+        CHECK (entry_year BETWEEN 1900 AND 2999)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE semester (

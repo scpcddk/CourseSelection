@@ -12,6 +12,7 @@ public enum ErrorCode {
     ACTIVE_ROLE_REQUIRED(HttpStatus.CONFLICT, "当前账号没有可用的活跃角色"),
     SELF_APPROVAL_FORBIDDEN(HttpStatus.FORBIDDEN, "不能对自己执行该管理操作"),
     ROLE_ASSIGNMENT_CONFLICT(HttpStatus.CONFLICT, "角色组合或档案绑定冲突"),
+    ELIGIBILITY_CONFIG_CONFLICT(HttpStatus.BAD_REQUEST, "选课范围配置冲突：不限时不得同时指定允许列表"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "服务器内部错误");
 
     private final HttpStatus httpStatus;
