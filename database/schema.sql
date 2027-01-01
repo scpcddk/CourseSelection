@@ -5,6 +5,8 @@ CREATE TABLE major (
     major_code VARCHAR(32) NOT NULL,
     major_name VARCHAR(100) NOT NULL,
     status TINYINT NOT NULL DEFAULT 1 COMMENT '1=正常招生，2=暂停招生，3=已撤销',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
     PRIMARY KEY (id),
     CONSTRAINT uk_major_code UNIQUE (major_code),
     CONSTRAINT chk_major_code_not_blank CHECK (CHAR_LENGTH(TRIM(major_code)) > 0),
@@ -20,6 +22,8 @@ CREATE TABLE student (
     entry_year SMALLINT NOT NULL,
     enrollment_status TINYINT NOT NULL DEFAULT 1
         COMMENT '1=在读，2=毕业，3=休学，4=退学',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
     CONSTRAINT uk_student_no UNIQUE (student_no),
     CONSTRAINT fk_student_major FOREIGN KEY (major_id)
         REFERENCES major(id) ON DELETE RESTRICT,
@@ -38,6 +42,8 @@ CREATE TABLE teacher (
     teacher_no VARCHAR(32) NOT NULL,
     name VARCHAR(100) NOT NULL,
     status TINYINT NOT NULL DEFAULT 1 COMMENT '1=启用，2=停用',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
     CONSTRAINT uk_teacher_no UNIQUE (teacher_no),
     CONSTRAINT chk_teacher_no_not_blank CHECK (CHAR_LENGTH(TRIM(teacher_no)) > 0),
     CONSTRAINT chk_teacher_name_not_blank CHECK (CHAR_LENGTH(TRIM(name)) > 0),
@@ -54,6 +60,8 @@ CREATE TABLE course (
     used_for_section TINYINT NOT NULL DEFAULT 0 COMMENT '0=从未建班，1=曾经建班',
     all_majors_allowed TINYINT NOT NULL DEFAULT 1 COMMENT '1=不限专业，0=仅允许列表中的专业',
     all_entry_years_allowed TINYINT NOT NULL DEFAULT 1 COMMENT '1=不限入学年级，0=仅允许列表中的年级',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
 
     CONSTRAINT uk_course_code UNIQUE (course_code),
     CONSTRAINT chk_course_code_not_blank CHECK (CHAR_LENGTH(TRIM(course_code)) > 0),
@@ -68,6 +76,7 @@ CREATE TABLE course (
 CREATE TABLE course_allowed_major (
     course_id BIGINT NOT NULL,
     major_id BIGINT NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
     PRIMARY KEY (course_id, major_id),
     CONSTRAINT fk_course_allowed_major_course
         FOREIGN KEY (course_id) REFERENCES course (id) ON DELETE RESTRICT,
@@ -78,6 +87,7 @@ CREATE TABLE course_allowed_major (
 CREATE TABLE course_allowed_entry_year (
     course_id BIGINT NOT NULL,
     entry_year SMALLINT NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
     PRIMARY KEY (course_id, entry_year),
     CONSTRAINT fk_course_allowed_entry_year_course
         FOREIGN KEY (course_id) REFERENCES course (id) ON DELETE RESTRICT,
@@ -92,6 +102,8 @@ CREATE TABLE semester (
     week1_start_date DATE NOT NULL,
     section_created_once TINYINT NOT NULL DEFAULT 0
         COMMENT '0=从未建班，1=曾经建班',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
 
     CONSTRAINT uk_semester_code UNIQUE (semester_code),
     CONSTRAINT chk_semester_code_not_blank
@@ -114,6 +126,8 @@ CREATE TABLE course_section (
     schedule_release_status TINYINT NOT NULL DEFAULT 0
         COMMENT '0=草稿，1=已发布',
     first_class_date DATE NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
 
     CONSTRAINT fk_course_section_course
         FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE RESTRICT,
@@ -125,7 +139,7 @@ CREATE TABLE course_section (
     CONSTRAINT uk_section_semester_course_code
         UNIQUE (semester_id, course_id, section_code),
     CONSTRAINT chk_course_section_capacity
-        CHECK (capacity > 0 AND MOD(capacity, 2) = 0),
+        CHECK (capacity >= 10),
     CONSTRAINT chk_course_section_status
         CHECK (schedule_release_status IN (0, 1)),
     CONSTRAINT chk_course_section_first_class_date
