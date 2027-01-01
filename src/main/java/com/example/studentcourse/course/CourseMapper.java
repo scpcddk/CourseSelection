@@ -26,7 +26,7 @@ public interface CourseMapper {
 
     int updateStatus(@Param("id") Long id, @Param("status") int status);
 
-    /** M02 首次建班同事务置位曾建班标记，永久冻结学分（CRS-02）。 */
+    /** M02 首次发布教学班课表同事务置位已发布标记，永久冻结学分（CRS-02 / CHG-104）。 */
     int markUsedForSection(@Param("id") Long id);
 
     long countByCondition(@Param("query") CourseQueryRequest query, @Param("status") Integer status);

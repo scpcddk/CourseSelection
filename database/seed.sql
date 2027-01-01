@@ -21,7 +21,7 @@ INSERT INTO course (course_code, course_name, credits)
 VALUES ('DEMO-DB', '数据库原理', 1.5);
 SET @course_id = LAST_INSERT_ID();
 
-SET @semester_start = '2027-02-28';
+SET @semester_start = '2027-03-01';
 INSERT INTO semester (semester_code, name, week1_start_date)
 VALUES ('DEMO-2027-SPRING', '示例春季学期', @semester_start);
 SET @semester_id = LAST_INSERT_ID();
@@ -29,9 +29,6 @@ SET @semester_id = LAST_INSERT_ID();
 INSERT INTO course_section (section_code, course_id, semester_id, teacher_id, capacity)
 VALUES ('01', @course_id, @semester_id, @teacher_id, 20);
 SET @section_id = LAST_INSERT_ID();
-
-UPDATE course SET used_for_section = 1 WHERE id = @course_id;
-UPDATE semester SET section_created_once = 1 WHERE id = @semester_id;
 
 -- 周三第 3、4 节，安排在第 1、3、5 周
 INSERT INTO section_meeting (section_id, day_of_week, start_slot, end_slot)
@@ -41,11 +38,14 @@ SET @meeting_id = LAST_INSERT_ID();
 INSERT INTO meeting_week (meeting_id, week_no)
 VALUES (@meeting_id, 1), (@meeting_id, 3), (@meeting_id, 5);
 
--- 学期从周日开始，第 1 周周三是学期首日加 3 天
+-- 学期从周一开始（CHG-103），第 1 周周三是学期首日加 2 天（day_of_week - 1）；发布课表同事务冻结课程与学期（CHG-104）
 UPDATE course_section
 SET schedule_release_status = 1,
-    first_class_date = DATE_ADD(@semester_start, INTERVAL 3 DAY)
+    first_class_date = DATE_ADD(@semester_start, INTERVAL 2 DAY)
 WHERE id = @section_id;
+
+UPDATE course SET used_for_section = 1 WHERE id = @course_id;
+UPDATE semester SET section_created_once = 1 WHERE id = @semester_id;
 
 -- 停用的示例账号使用随机值生成的测试哈希
 SET @demo_hash = 'pbkdf2-sha256:600000:88462d2175e861ffd80e537070953d3a:5044bc9c837f7c8e2c0cd44bc27ee21994138bc92082b26bcd1a1c07b2f19bc3';

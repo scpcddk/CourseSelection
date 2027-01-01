@@ -96,11 +96,11 @@ public class CourseService {
             course.setCourseName(request.getCourseName().trim());
         }
 
-        // CRS-02：曾用于创建教学班的课程学分已冻结，禁止修改为不同数值；原样提交相同学分时放行。
+        // CRS-02 / CHG-104：已有已发布教学班的课程学分已冻结，禁止修改为不同数值；原样提交相同学分时放行。
         if(request.getCredits() != null) {
             BigDecimal normalizedCredits = validateAndNormalizeCredits(request.getCredits());
             if (Integer.valueOf(1).equals(course.getUsedForSection()) && normalizedCredits.compareTo(course.getCredits()) != 0){
-                throw new BusinessException(ErrorCode.CONFLICT,"该课程曾用于创建教学班，学分已冻结不可修改");
+                throw new BusinessException(ErrorCode.CONFLICT,"该课程已有已发布教学班，学分已冻结不可修改");
             }
             course.setCredits(normalizedCredits);
         }

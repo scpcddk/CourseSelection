@@ -50,14 +50,14 @@ CREATE TABLE teacher (
     CONSTRAINT chk_teacher_status CHECK (status IN (1, 2))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 曾建班标记保留历史事实，删除最后一个草稿班也不解除课程与学期的冻结。
+-- 曾发布教学班标记保留历史事实，已发布教学班不可删、即使最终取消也不解除课程与学期的冻结（CHG-104）。
 CREATE TABLE course (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     course_code VARCHAR(32) NOT NULL,
     course_name VARCHAR(100) NOT NULL,
     credits DECIMAL(3,1) NOT NULL,
     status TINYINT NOT NULL DEFAULT 1 COMMENT '1=启用，2=停用',
-    used_for_section TINYINT NOT NULL DEFAULT 0 COMMENT '0=从未建班，1=曾经建班',
+    used_for_section TINYINT NOT NULL DEFAULT 0 COMMENT '0=从未发布教学班，1=曾经发布过教学班（不可逆，冻结学分）',
     all_majors_allowed TINYINT NOT NULL DEFAULT 1 COMMENT '1=不限专业，0=仅允许列表中的专业',
     all_entry_years_allowed TINYINT NOT NULL DEFAULT 1 COMMENT '1=不限入学年级，0=仅允许列表中的年级',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
@@ -101,7 +101,7 @@ CREATE TABLE semester (
     name VARCHAR(100) NOT NULL,
     week1_start_date DATE NOT NULL,
     section_created_once TINYINT NOT NULL DEFAULT 0
-        COMMENT '0=从未建班，1=曾经建班',
+        COMMENT '0=从未发布教学班，1=曾经发布过教学班（不可逆，冻结学期首日）',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
 
@@ -111,7 +111,7 @@ CREATE TABLE semester (
     CONSTRAINT chk_semester_name_not_blank
         CHECK (CHAR_LENGTH(TRIM(name)) > 0),
     CONSTRAINT chk_semester_week1_start_date
-        CHECK (WEEKDAY(week1_start_date) = 6),
+        CHECK (WEEKDAY(week1_start_date) = 0),
     CONSTRAINT chk_semester_section_created_once
         CHECK (section_created_once IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -234,7 +234,7 @@ CREATE TABLE `section_meeting` (
   UNIQUE KEY `uk_section_meeting_slot` (`section_id`, `day_of_week`, `start_slot`, `end_slot`),
   CONSTRAINT `fk_section_meeting_section` FOREIGN KEY (`section_id`) REFERENCES `course_section` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `chk_section_meeting_day` CHECK (`day_of_week` BETWEEN 1 AND 7),
-  CONSTRAINT `chk_section_meeting_slots` CHECK (`start_slot` > 0 AND `end_slot` > `start_slot`)
+  CONSTRAINT `chk_section_meeting_slots` CHECK (`start_slot` >= 1 AND `end_slot` > `start_slot` AND `end_slot` <= 13)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学班上课时段表';
 
 CREATE TABLE `meeting_week` (

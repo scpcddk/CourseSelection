@@ -345,7 +345,7 @@ class MajorAndTeacherIntegrationTest {
         Long courseId = jdbc.queryForObject("SELECT id FROM course WHERE course_code = ?", Long.class, courseCode);
         assertNotNull(courseId);
 
-        jdbc.update("INSERT INTO semester (semester_code, name, week1_start_date) VALUES (?, '停用校验学期', '2027-02-28')",
+        jdbc.update("INSERT INTO semester (semester_code, name, week1_start_date) VALUES (?, '停用校验学期', '2027-03-01')",
                 semesterCode);
         Long semesterId = jdbc.queryForObject("SELECT id FROM semester WHERE semester_code = ?", Long.class, semesterCode);
         assertNotNull(semesterId);
